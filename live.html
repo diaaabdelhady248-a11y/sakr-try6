@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Live Sessions</title>
+  <link rel="stylesheet" href="style.css?v=2">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech&display=swap" rel="stylesheet">
+  <link rel="icon" href="logo.png" type="image/png">
+  <style>
+    .live-shell { width: min(100%, 1100px); margin: 0 auto; padding: 18px 14px 44px; box-sizing: border-box; }
+    .live-grid { display: grid; gap: 14px; margin-top: 14px; }
+    .live-card { background: linear-gradient(145deg, rgba(255,255,255,0.10), rgba(255,255,255,0.04)); border: 1px solid rgba(255,255,255,0.14); border-radius: 18px; padding: 14px; box-shadow: 0 18px 32px rgba(0,0,0,0.25), inset 0 1px 0 rgba(255,255,255,0.10); margin-bottom: 16px; }
+    .live-card img { width: 100%; height: auto; object-fit: contain; border-radius: 14px; display: block; }
+    .live-card h3 { margin: 10px 0 6px; color: #fff; font-size: 18px; }
+    .live-card p { color: rgba(255,255,255,0.86); font-size: 14px; margin: 4px 0; }
+    .live-card .btn { min-height: 48px; font-size: 18px; border-radius: 14px; margin-top: 10px; }
+    @media (min-width: 850px) { .live-grid { grid-template-columns: repeat(2, 1fr); } }
+  </style>
+</head>
+<body>
+  <div id="menuOverlay" class="menu-overlay"></div>
+
+  <div class="upbox">
+    &nbsp;&nbsp;&nbsp;&nbsp;<div class="hh"><img src="logo.png" width="70px" alt="Logo"></div>
+    <span class="brand-name">AMR SAKR</span>
+    <div class="upboxs">
+      <button id="menuBtn" class="menu-btn" type="button" aria-label="Open menu">
+        <img src="menu.png" width="60px" alt="Menu">
+      </button>
+    </div>
+  </div>
+
+  <aside id="sideMenu" class="side-menu" aria-label="Main menu">
+    <button id="closeMenu" class="close-menu" type="button" aria-label="Close menu">×</button>
+    <h2>AMR SAKR</h2>
+    <a href="index.html">HOME</a>
+    <a href="channel.html">STUDENT PAGE</a>
+    <a href="designer.html">THE WEB DESIGNER</a>
+    <a href="#" onclick="localStorage.removeItem('savedCode'); window.location.href='index.html';">SIGN OUT</a>
+  </aside>
+
+  <main class="hero-wrap live-shell">
+    <section class="hero-card hero-split">
+      <article class="hero-visual">
+        <p class="eyebrow">ONLINE SESSIONS</p>
+        <img src="logo.png" width="350px" id="mlogo" alt="AMR SAKR logo">
+        <h1 class="hero-title">LIVE SESSIONS</h1>
+        <p class="hero-text">JOIN OUR SESSIONS ON ZOOM</p>
+      </article>
+    </section>
+
+    <section id="container" class="live-grid"></section>
+  </main>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getFirestore, collection, getDocs, doc, updateDoc, increment } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyD7pq3JOf-wJ4JW-bW0A43wUUDTeXFUEyE",
+      authDomain: "course1-b69a8.firebaseapp.com",
+      projectId: "course1-b69a8",
+      storageBucket: "course1-b69a8.firebasestorage.app",
+      messagingSenderId: "227683851137",
+      appId: "1:227683851137:web:6a93710794e0ac3598a680"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const container = document.getElementById("container");
+
+    function getYouTubeId(link) {
+      if (!link) return "";
+
+      const trimmed = link.trim();
+
+      try {
+        const url = new URL(trimmed);
+        const host = url.hostname.replace(/^www\./, "");
+
+        if (host === "youtube.com" || host === "m.youtube.com") {
+          if (url.searchParams.get("v")) return url.searchParams.get("v");
+          if (url.pathname.startsWith("/embed/")) return url.pathname.split("/")[2];
+          if (url.pathname.startsWith("/shorts/")) return url.pathname.split("/")[2];
+          if (url.pathname.startsWith("/live/")) return url.pathname.split("/")[2];
+        }
+
+        if (host === "youtu.be") {
+          return url.pathname.replace("/", "");
+        }
+      } catch (e) {
+        console.error("Invalid URL:", trimmed);
+      }
+
+      return "";
+    }
+
+    async function loadLives() {
+      container.innerHTML = "";
+
+      const liveSnap = await getDocs(collection(db, "lives"));
+
+      liveSnap.forEach(item => {
+        const data = item.data();
+
+        if (!data.name || !data.link) return;
+
+        const youtubeId = getYouTubeId(data.link);
+        const embedUrl = youtubeId ? `https://www.youtube.com/embed/${youtubeId}` : data.link;
+
+        container.innerHTML += `
+          <div class="live-card">
+            ${data.image ? `<img src="${data.image}" alt="${data.name}">` : ''}
+            <h3>🎥 ${data.name}</h3>
+            <a href="${data.link}" target="_blank">
+              <button class="btn">Join session</button>
+            </a>
+          </div>
+        `;
+      });
+    }
+
+    loadLives();
+  </script>
+
+  <script>
+    // Menu functionality
+    const menuBtn = document.getElementById('menuBtn');
+    const sideMenu = document.getElementById('sideMenu');
+    const overlay = document.getElementById('menuOverlay');
+    const closeMenu = document.getElementById('closeMenu');
+
+    function openMenu() {
+      sideMenu.classList.add('open');
+      overlay.classList.add('show');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeMenuPanel() {
+      sideMenu.classList.remove('open');
+      overlay.classList.remove('show');
+      document.body.style.overflow = '';
+    }
+
+    menuBtn.addEventListener('click', openMenu);
+    closeMenu.addEventListener('click', closeMenuPanel);
+    overlay.addEventListener('click', closeMenuPanel);
+
+    document.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape') {
+        closeMenuPanel();
+      }
+    });
+
+    // Attendance tracking
+    let lessonStartTime = Date.now();
+
+    function saveAttendance(liveTitle) {
+      const studentName =
+        localStorage.getItem("channelUserName") ||
+        localStorage.getItem("studentName") ||
+        localStorage.getItem("username") ||
+        localStorage.getItem("name") ||
+        localStorage.getItem("userName");
+
+      if (!studentName) return;
+
+      let spentTime = Math.floor((Date.now() - lessonStartTime) / 60000);
+
+      if (spentTime < 1) {
+        spentTime = 1;
+      }
+
+      let attendance = JSON.parse(localStorage.getItem("attendanceData") || "{}");
+
+      if (!attendance[studentName]) {
+        attendance[studentName] = [];
+      }
+
+      const alreadyExists = attendance[studentName].some(
+        lesson => lesson.name === liveTitle
+      );
+
+      if (!alreadyExists) {
+        attendance[studentName].push({
+          name: liveTitle,
+          time: spentTime + " minutes"
+        });
+      }
+
+      localStorage.setItem("attendanceData", JSON.stringify(attendance));
+    }
+
+    document.addEventListener("click", function (e) {
+      const btn = e.target.closest("a, button");
+      if (!btn) return;
+
+      const card = btn.closest(".live-card");
+      if (!card) return;
+
+      const titleElement = card.querySelector("h3");
+      let liveTitle = "Live Stream";
+
+      if (titleElement) {
+        liveTitle = titleElement.innerText.trim();
+      }
+
+      saveAttendance(liveTitle);
+    });
+  </script>
+
+</body>
+
+</html>

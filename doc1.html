@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Documents</title>
+  <link rel="stylesheet" href="style.css?v=2">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech&display=swap" rel="stylesheet">
+  <link rel="icon" href="logo.png" type="image/png">
+  <style>
+    .doc-shell { width: min(100%, 1100px); margin: 0 auto; padding: 18px 14px 44px; box-sizing: border-box; }
+    .doc-grid { display: grid; gap: 14px; margin-top: 14px; }
+    .doc-card { background: linear-gradient(145deg, rgba(255,255,255,0.10), rgba(255,255,255,0.04)); border: 1px solid rgba(255,255,255,0.14); border-radius: 18px; padding: 18px; box-shadow: 0 18px 32px rgba(0,0,0,0.25), inset 0 1px 0 rgba(255,255,255,0.10); }
+    .doc-card h2 { margin: 0 0 10px; color: #fff; font-size: 20px; }
+    .doc-card .btn { min-height: 52px; font-size: 18px; border-radius: 16px; width: 100%; }
+    @media (min-width: 850px) { .doc-grid { grid-template-columns: repeat(2, 1fr); } }
+  </style>
+</head>
+<body>
+  <div id="menuOverlay" class="menu-overlay"></div>
+
+  <div class="upbox">
+    &nbsp;&nbsp;&nbsp;&nbsp;<div class="hh"><img src="logo.png" width="70px" alt="Logo"></div>
+    <span class="brand-name">AMR SAKR</span>
+    <div class="upboxs">
+      <button id="menuBtn" class="menu-btn" type="button" aria-label="Open menu">
+        <img src="menu.png" width="60px" alt="Menu">
+      </button>
+    </div>
+  </div>
+
+  <aside id="sideMenu" class="side-menu" aria-label="Main menu">
+    <button id="closeMenu" class="close-menu" type="button" aria-label="Close menu">×</button>
+    <h2>AMR SAKR</h2>
+    <a href="index.html">HOME</a>
+    <a href="channel.html">STUDENT PAGE</a>
+    <a href="designer.html">THE WEB DESIGNER</a>
+    <a href="#" onclick="localStorage.removeItem('savedCode'); window.location.href='index.html';">SIGN OUT</a>
+  </aside>
+
+  <main class="hero-wrap doc-shell">
+    <section class="hero-card hero-split">
+      <article class="hero-visual">
+        <p class="eyebrow">DOCUMENTS</p>
+        <img src="logo.png" width="350px" id="mlogo" alt="AMR SAKR logo">
+        <h1 class="hero-title">Document Library</h1>
+        <p class="hero-text">Open your documents directly from here.</p>
+      </article>
+    </section>
+
+    <section id="container" class="doc-grid"></section>
+  </main>
+
+  <script type="module">
+
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+
+import {
+getFirestore,
+collection,
+getDocs
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const firebaseConfig = {
+apiKey: "AIzaSyDVFjoFTEyuqk5pc9YbkraCNKqV2c8GXUc",
+authDomain: "diaa-b5c1c.firebaseapp.com",
+projectId: "diaa-b5c1c",
+storageBucket: "diaa-b5c1c.firebasestorage.app",
+messagingSenderId: "313451144294",
+appId: "1:313451144294:web:900a47b3bb9936fc2df9a7"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+const container = document.getElementById("container");
+
+async function loadButtons(){
+    container.innerHTML = "";
+    const docSnap = await getDocs(collection(db,"documents"));
+    docSnap.forEach(item => {
+        const data = item.data();
+        if(!data.name || !data.link) return;
+        container.innerHTML += `
+        <div class="doc-card">
+            <h2>📄 ${data.name}</h2>
+            <a href="${data.link}" target="_blank"><button class="btn">فتح الملف</button></a>
+        </div>
+        `;
+    });
+}
+
+loadButtons();
+
+const menuBtn = document.getElementById('menuBtn');
+const sideMenu = document.getElementById('sideMenu');
+const overlay = document.getElementById('menuOverlay');
+const closeMenu = document.getElementById('closeMenu');
+
+function openMenu() {
+  sideMenu.classList.add('open');
+  overlay.classList.add('show');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeMenuPanel() {
+  sideMenu.classList.remove('open');
+  overlay.classList.remove('show');
+  document.body.style.overflow = '';
+}
+
+menuBtn.addEventListener('click', openMenu);
+closeMenu.addEventListener('click', closeMenuPanel);
+overlay.addEventListener('click', closeMenuPanel);
+document.addEventListener('keydown', function (event) {
+  if (event.key === 'Escape') closeMenuPanel();
+});
+
+</script>
+</body>
+</html>
