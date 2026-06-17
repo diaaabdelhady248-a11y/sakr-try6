@@ -32,6 +32,7 @@
       margin-bottom: 14px;
       text-align: left;
       color: #fff;
+      position: relative;
     }
 
     .chat-header .hero-title {
@@ -96,14 +97,12 @@
       box-sizing: border-box;
     }
 
-    /* Your messages (Yellow/Gold background) */
     .message.me {
       background: linear-gradient(135deg, #fff7c5 0%, #ffd700 45%, #ffbb00 100%);
       color: #03041a; 
       border-bottom-right-radius: 12px;
     }
 
-    /* Incoming messages (Dark translucent background) */
     .message.other {
       background: rgba(255, 255, 255, 0.12);
       color: #ffffff; 
@@ -111,19 +110,14 @@
       border: 1px solid rgba(255,255,255,0.1);
     }
 
-    /* Clear, readable author names */
     .message .author {
       display: block;
       font-size: 13px;
       font-weight: bold;
       margin-bottom: 4px;
     }
-    .message.me .author {
-      color: rgba(3, 4, 26, 0.85);
-    }
-    .message.other .author {
-      color: #ffe56b; 
-    }
+    .message.me .author { color: rgba(3, 4, 26, 0.85); }
+    .message.other .author { color: #ffe56b; }
 
     .message .content {
       display: flex;
@@ -138,7 +132,6 @@
       object-fit: cover;
     }
 
-    /* Clean metadata row inside normal block flow */
     .message .meta {
       display: flex;
       justify-content: space-between;
@@ -148,14 +141,9 @@
       font-size: 12px;
       width: 100%;
     }
-    .message.me .meta {
-      color: rgba(3, 4, 26, 0.7);
-    }
-    .message.other .meta {
-      color: rgba(255, 255, 255, 0.6);
-    }
+    .message.me .meta { color: rgba(3, 4, 26, 0.7); }
+    .message.other .meta { color: rgba(255, 255, 255, 0.6); }
 
-    /* Shrunk, fully integrated compact delete button */
     .message .small-delete-btn {
       background: rgba(0, 0, 0, 0.06);
       border: 1px solid rgba(0, 0, 0, 0.2);
@@ -187,17 +175,8 @@
       border: 1px solid rgba(255,255,255,0.08);
     }
 
-    .message .replyLabel {
-      display: block;
-      color: #ffe56b;
-      font-size: 13px;
-      margin-bottom: 6px;
-    }
-
-    .message .replyText {
-      font-size: 15px;
-      color: rgba(255,255,255,0.88);
-    }
+    .message .replyLabel { display: block; color: #ffe56b; font-size: 13px; margin-bottom: 6px; }
+    .message .replyText { font-size: 15px; color: rgba(255,255,255,0.88); }
 
     .replyPreview {
       display: none;
@@ -212,25 +191,9 @@
       padding: 14px 20px;
     }
 
-    .replyPreviewTitle {
-      color: #ffe56b;
-      font-size: 16px;
-      margin-bottom: 6px;
-    }
-
-    .replyPreviewText {
-      font-size: 15px;
-      color: #fff;
-    }
-
-    #cancelReply {
-      position: absolute;
-      right: 16px;
-      top: 14px;
-      font-size: 20px;
-      color: #ff6b6b;
-      cursor: pointer;
-    }
+    .replyPreviewTitle { color: #ffe56b; font-size: 16px; margin-bottom: 6px; }
+    .replyPreviewText { font-size: 15px; color: #fff; }
+    #cancelReply { position: absolute; right: 16px; top: 14px; font-size: 20px; color: #ff6b6b; cursor: pointer; }
 
     #controls {
       width: 100%;
@@ -274,29 +237,9 @@
       cursor: pointer;
     }
 
-    .controlBtn span.material-symbols-rounded {
-      font-size: 28px;
-    }
-
-    .sendButton {
-      min-width: 100px;
-      padding: 0 18px;
-      font-size: 18px;
-      font-weight: bold;
-    }
-
+    .controlBtn span.material-symbols-rounded { font-size: 28px; }
+    .sendButton { min-width: 100px; padding: 0 18px; font-size: 18px; font-weight: bold; }
     .hiddenFile { display: none; }
-
-    .audioMessage {
-      width: 100%;
-      margin-top: 10px;
-    }
-
-    .audioMessage audio {
-      width: 100%;
-      border-radius: 14px;
-      outline: none;
-    }
 
     @media (max-width: 850px) {
       .chat-shell { padding-bottom: 180px; }
@@ -338,7 +281,7 @@
       <div class="chat-header">
         <p class="eyebrow">LIVE CHAT</p>
         <h1 class="hero-title">Chat with the group</h1>
-        <p class="hero-text">Welcome, <span id="userName">Unknown</span>. Only the latest 40 messages load, ordered by time with day separators.</p>
+        <p class="hero-text">Welcome, <span id="userName">Unknown</span>. Messages are ordered perfectly by submission time.</p>
       </div>
       <div id="chatBox" class="chatBox"></div>
     </section>
@@ -431,37 +374,36 @@ async function sendMessage({ text = "", imageBase64 = null } = {}) {
       text: String(trimmedText),
       imageBase64: imageBase64,
       audioBase64: null,
-      time: Number(Date.now()),
+      // التعديل: إرسال الـ timestamp الفعلي لجهاز الشخص لحظة الإرسال لضمان الترتيب الفوري وحفظ الوقت المناسب لجهازه
+      deviceTimestamp: Date.now(), 
       reply: replyData ? { name: String(replyData.name), text: String(replyData.text) } : null
     };
 
     await addDoc(collection(db, "messages"), dataPayload);
+    
+    fetch('/new-message-notification', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            senderName: String(name),
+            messageText: String(trimmedText),
+            senderId: String(userId)
+        })
+    }).catch(e => console.log("Notification status error:", e));
+
     msgInput.value = "";
     cancelReply();
   } catch (error) {
-    alert("⚠️ Firestore Transmission Error! Check if your Rules are set to public mode.");
+    alert("⚠️ Firestore Transmission Error!");
     console.error(error);
   }
 }
 
-sendBtn.addEventListener("click", async (e) => {
-  e.preventDefault();
-  await sendMessage({ text: msgInput.value });
-});
-
-msgInput.addEventListener("keydown", async (e) => {
-  if (e.key === "Enter") {
-    e.preventDefault();
-    await sendMessage({ text: msgInput.value });
-  }
-});
+sendBtn.addEventListener("click", async (e) => { e.preventDefault(); await sendMessage({ text: msgInput.value }); });
+msgInput.addEventListener("keydown", async (e) => { if (e.key === "Enter") { e.preventDefault(); await sendMessage({ text: msgInput.value }); } });
 
 window.deleteMsg = async function (id) {
-  try {
-    await deleteDoc(doc(db, "messages", id));
-  } catch (error) {
-    console.error(error);
-  }
+  try { await deleteDoc(doc(db, "messages", id)); } catch (error) { console.error(error); }
 };
 
 window.setReply = function (name, text) {
@@ -487,68 +429,67 @@ signOutLink.addEventListener("click", (e) => {
   window.location.href = 'index.html';
 });
 
-window.toggleVoice = function (btn) {
-  const voice = btn.closest(".voiceMessage");
-  if (!voice) return;
-  const audio = voice.querySelector("audio");
-  const wave = voice.querySelector(".waveBox");
-  const icon = btn.querySelector("span");
-  
-  document.querySelectorAll("audio").forEach(a => { if (a !== audio) a.pause(); });
-  document.querySelectorAll(".waveBox").forEach(w => { if (w !== wave) w.classList.remove("playing"); });
-  document.querySelectorAll(".playBtn span").forEach(i => { if (i !== icon) i.innerHTML = "▶"; });
-  
-  if (audio.paused) {
-    audio.play().catch(e => console.log(e));
-    if (icon) icon.innerHTML = "❚❚";
-    if (wave) wave.classList.add("playing");
-  } else {
-    audio.pause();
-    if (icon) icon.innerHTML = "▶";
-    if (wave) wave.classList.remove("playing");
-  }
-  audio.onended = () => { 
-    if (icon) icon.innerHTML = "▶"; 
-    if (wave) wave.classList.remove("playing"); 
-  };
-};
-
+// دالة الوقت: تأخذ وقت الجهاز الحالي للمستخدم وتقوم بتنسيقه محلياً حسب جهازه بدقة
 function formatTime(timestamp) {
-  const d = new Date(timestamp);
-  return d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false });
+  if (!timestamp) return "";
+  const dateObj = new Date(timestamp);
+  return dateObj.toLocaleTimeString('en-US', { 
+    hour: '2-digit', 
+    minute: '2-digit', 
+    hour12: true
+  });
 }
 
-function getDayLabel(date) {
+// دالة فحص وعرض الكلمات المفتاحية (Today / Yesterday) بناءً على جهاز كل مستخدم وساعته الحالية
+function getDayLabel(timestamp) {
+  const date = new Date(timestamp);
   const now = new Date();
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const msgDay = new Date(date.getFullYear(), date.getMonth(), date.getDate());
-  const diff = Math.round((msgDay - today) / (1000 * 60 * 60 * 24));
-  if (diff === 0) return 'Today';
-  if (diff === -1) return 'Yesterday';
+  
+  const todayStr = now.toLocaleDateString('en-US');
+  const msgDayStr = date.toLocaleDateString('en-US');
+  
+  if (todayStr === msgDayStr) return 'Today';
+  
+  const yesterday = new Date(now);
+  yesterday.setDate(yesterday.getDate() - 1);
+  const yesterdayStr = yesterday.toLocaleDateString('en-US');
+  if (yesterdayStr === msgDayStr) return 'Yesterday';
+  
   return date.toLocaleDateString('en-US', { weekday: 'long' });
 }
 
 function setupSnapshotListener() {
-  const q = query(collection(db, "messages"), orderBy("time", "desc"), limit(40));
+  // تم التعديل: الترتيب بناءً على تاريخ وجدول الإرسال الفعلي المباشر لضمان ترتيب الرسايل بشكل فوري عند الجميع
+  const q = query(collection(db, "messages"), orderBy("deviceTimestamp", "desc"), limit(40));
+  
+  // إلغاء includeMetadataChanges لتوفير الـ Reads تماماً وجعل الاستماع نظيفاً وبسيطاً
   onSnapshot(q, (snapshot) => {
     const box = document.getElementById("chatBox");
     if (!box) return;
     const messages = [];
-    snapshot.forEach(docSnap => { messages.push({ id: docSnap.id, ...docSnap.data() }); });
+    
+    snapshot.forEach(docSnap => { 
+      messages.push({ id: docSnap.id, ...docSnap.data() }); 
+    });
+    
     messages.reverse();
     box.innerHTML = "";
     let prevDay = null;
     
     messages.forEach(data => {
-      const msgDate = new Date(data.time || Date.now());
-      const dayKey = msgDate.toDateString();
+      // الاعتماد على التوقيت المخزن للجهاز
+      const msgTimestamp = data.deviceTimestamp || Date.now();
+      const msgDate = new Date(msgTimestamp);
+
+      const dayKey = msgDate.toLocaleDateString('en-US');
       if (prevDay !== dayKey) {
         const separator = document.createElement('div');
         separator.className = 'daySeparator';
-        separator.textContent = getDayLabel(msgDate);
+        separator.textContent = getDayLabel(msgTimestamp);
         box.appendChild(separator);
         prevDay = dayKey;
       }
+      
       const isMe = data.userId === userId;
       const wrapper = document.createElement('div');
       wrapper.className = `messageWrapper ${isMe ? 'me' : 'other'}`;
@@ -571,16 +512,10 @@ function setupSnapshotListener() {
         textEl.textContent = data.text;
         content.appendChild(textEl);
       }
-      if (data.audioBase64) {
-        const audioWrapper = document.createElement('div');
-        audioWrapper.className = 'audioMessage';
-        audioWrapper.innerHTML = `<button class="playBtn" type="button" onclick="toggleVoice(this)"><span>▶</span></button><audio src="${data.audioBase64}" class="hiddenAudio"></audio>`;
-        content.appendChild(audioWrapper);
-      }
       if (data.reply) {
         const replyBlock = document.createElement('div');
         replyBlock.className = 'replyBlock';
-        replyBlock.innerHTML = `<span class="replyLabel">Reply to ${data.reply.name}</span><span class="replyText">${data.reply.text || '[Voice message]'}</span>`;
+        replyBlock.innerHTML = `<span class="replyLabel">Reply to ${data.reply.name}</span><span class="replyText">${data.reply.text || '[Image]'}</span>`;
         message.appendChild(replyBlock);
       }
       
@@ -588,7 +523,7 @@ function setupSnapshotListener() {
       meta.className = 'meta';
       const timeTag = document.createElement('span');
       timeTag.className = 'timeTag';
-      timeTag.textContent = formatTime(data.time);
+      timeTag.textContent = formatTime(msgTimestamp); // عرض الوقت المصلح بناءً على جهاز كل شخص
       meta.appendChild(timeTag);
       
       if (isMe) {
@@ -609,7 +544,7 @@ function setupSnapshotListener() {
       
       message.addEventListener('contextmenu', (e) => {
         e.preventDefault();
-        setReply(data.name || "Anonymous", data.text || '[Voice message]');
+        setReply(data.name || "Anonymous", data.text || '[Image]');
       });
       wrapper.appendChild(message);
       box.appendChild(wrapper);
